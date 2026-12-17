@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalcLab — Developer & Math Utilities</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-base: #070913;
+      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.02) 100%);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.28);
+      --glass-shadow: rgba(0, 0, 0, 0.45);
+      --input-bg: rgba(0, 0, 0, 0.38);
+      --btn-bg: rgba(255, 255, 255, 0.06);
+      --btn-hover: rgba(255, 255, 255, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-1: #38bdf8;
+      --accent-2: #818cf8;
+      --blob-opacity: 0.55;
+      --modal-backdrop: rgba(3, 6, 16, 0.72);
+      --modal-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+    }
+
+    :root[data-theme="light"] {
+      --bg-base: #eef2f9;
+      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.42) 100%);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-highlight: rgba(255, 255, 255, 1);
+      --glass-shadow: rgba(15, 23, 42, 0.08);
+      --input-bg: rgba(255, 255, 255, 0.65);
+      --btn-bg: rgba(255, 255, 255, 0.6);
+      --btn-hover: rgba(255, 255, 255, 0.92);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-1: #0284c7;
+      --accent-2: #4f46e5;
+      --blob-opacity: 0.42;
+      --modal-backdrop: rgba(226, 232, 240, 0.65);
+      --modal-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .liquid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: var(--blob-opacity);
+      animation: float 18s infinite alternate ease-in-out;
+      transition: opacity 0.35s ease;
+    }
+
+    .blob-1 {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, #3b82f6, #1d4ed8);
+      top: -110px;
+      left: -100px;
+    }
+
+    .blob-2 {
+      width: 440px;
+      height: 440px;
+      background: radial-gradient(circle, #8b5cf6, #4f46e5);
+      bottom: 8%;
+      right: -80px;
+      animation-delay: -5s;
+    }
+
+    .blob-3 {
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, #14b8a6, #0284c7);
+      top: 38%;
+      left: 35%;
+      animation-delay: -10s;
+    }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(45px, -35px) scale(1.08); }
+      100% { transform: translate(-30px, 40px) scale(0.95); }
+    }
+
+    header {
+      padding: 20px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text-main);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 1px var(--glass-highlight);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--btn-hover);
+      transform: translateY(-1px);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 38px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 26px;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(170%);
+      -webkit-backdrop-filter: blur(26px) saturate(170%);
+      border-radius: 26px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.35s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: -10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.35s;
+    }
+
+    input:focus {
+      border-color: var(--accent-1);
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+      font-weight: 500;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calc-display {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      text-align: right;
+      font-size: 1.55rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      min-height: 62px;
+      overflow-x: auto;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .c-btn {
+      padding: 12px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .c-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .c-btn.sci {
+      color: var(--accent-1);
+      font-size: 0.82rem;
+    }
+
+    .c-btn.op {
+      color: var(--accent-2);
+    }
+
+    .c-btn.eq {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      border: none;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .action-btn {
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--btn-bg);
+      box-shadow: inset 0 1px 1px var(--glass-highlight);
+      color: var(--text-main);
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .action-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 11px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-row span:last-child {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 60px;
+      padding: 26px 5%;
+      border-top: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .dead-link {
+      cursor: default;
+      user-select: none;
+      opacity: 0.8;
+    }
+
+    .more-trigger {
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+      user-select: none;
+    }
+
+    .more-trigger:hover {
+      opacity: 1;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--modal-bg);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 25px 60px var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+      border-radius: 26px;
+      padding: 28px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .node-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: var(--text-main);
+      background: var(--btn-bg);
+      border: 1px solid var(--glass-border);
+      transition: all 0.2s ease;
+    }
+
+    .node-item:hover {
+      background: var(--btn-hover);
+      border-color: var(--accent-1);
+      transform: scale(1.015);
+    }
+
+    .node-info strong {
+      display: block;
+      font-size: 0.98rem;
+      margin-bottom: 3px;
+    }
+
+    .node-info span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .node-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="liquid-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <header>
+    <div class="logo">CalcLab Suite</div>
+    <div class="controls">
+      <button class="pill-btn" id="langBtn" onclick="toggleLang()">🌐 DE</button>
+      <button class="pill-btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="glass-card">
+      <div class="card-title" data-i18n="calcTitle">Wissenschaftlicher Rechner</div>
+      <div class="card-sub" data-i18n="calcSub">Trigonometrie, Potenzen & Ausdrücke</div>
+      <div class="calc-display" id="calcDisplay">0</div>
+      <div class="calc-grid">
+        <button class="c-btn sci" onclick="addCalc('Math.sin(')">sin</button>
+        <button class="c-btn sci" onclick="addCalc('Math.cos(')">cos</button>
+        <button class="c-btn sci" onclick="addCalc('Math.tan(')">tan</button>
+        <button class="c-btn sci" onclick="addCalc('Math.sqrt(')">√</button>
+        <button class="c-btn op" onclick="clearCalc()">AC</button>
+
+        <button class="c-btn sci" onclick="addCalc('Math.log10(')">log</button>
+        <button class="c-btn sci" onclick="addCalc('(')">(</button>
+        <button class="c-btn sci" onclick="addCalc(')')">)</button>
+        <button class="c-btn sci" onclick="addCalc('**')">xʸ</button>
+        <button class="c-btn op" onclick="addCalc('/')">÷</button>
+
+        <button class="c-btn" onclick="addCalc('7')">7</button>
+        <button class="c-btn" onclick="addCalc('8')">8</button>
+        <button class="c-btn" onclick="addCalc('9')">9</button>
+        <button class="c-btn sci" onclick="addCalc('Math.PI')">π</button>
+        <button class="c-btn op" onclick="addCalc('*')">×</button>
+
+        <button class="c-btn" onclick="addCalc('4')">4</button>
+        <button class="c-btn" onclick="addCalc('5')">5</button>
+        <button class="c-btn" onclick="addCalc('6')">6</button>
+        <button class="c-btn sci" onclick="addCalc('Math.E')">e</button>
+        <button class="c-btn op" onclick="addCalc('-')">−</button>
+
+        <button class="c-btn" onclick="addCalc('1')">1</button>
+        <button class="c-btn" onclick="addCalc('2')">2</button>
+        <button class="c-btn" onclick="addCalc('3')">3</button>
+        <button class="c-btn" onclick="addCalc('0')">0</button>
+        <button class="c-btn eq" onclick="evalCalc()">=</button>
+      </div>
+    </section>
+
+    <section class="glass-card">
+      <div class="card-title" data-i18n="convTitle">Zahlensystem-Konverter</div>
+      <div class="card-sub" data-i18n="convSub">Echtzeit-Umrechnung für Informatik & Netzwerke</div>
+      <div class="field-group">
+        <div>
+          <label data-i18n="decLabel">Dezimal (Base 10)</label>
+          <input type="text" id="decInput" placeholder="z.B. 255" oninput="convertBase('dec')">
+        </div>
+        <div>
+          <label data-i18n="binLabel">Binär (Base 2)</label>
+          <input type="text" id="binInput" placeholder="z.B. 11111111" oninput="convertBase('bin')">
+        </div>
+        <div>
+          <label data-i18n="hexLabel">Hexadezimal (Base 16)</label>
+          <input type="text" id="hexInput" placeholder="z.B. FF" oninput="convertBase('hex')">
+        </div>
+        <div>
+          <label data-i18n="octLabel">Oktal (Base 8)</label>
+          <input type="text" id="octInput" placeholder="z.B. 377" oninput="convertBase('oct')">
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-card">
+      <div class="card-title" data-i18n="utilTitle">Security & Text Utility</div>
+      <div class="card-sub" data-i18n="utilSub">Entropie-Generator & Zeichenzähler</div>
+      <div class="field-group">
+        <div>
+          <label data-i18n="keyLabel">Zufälliger Schlüssel (16 Zeichen)</label>
+          <input type="text" id="passOut" readonly value="K9#mP2$vL8@qR4!x">
+        </div>
+        <button class="action-btn" onclick="genPass()" data-i18n="genBtn">Neuen Schlüssel erzeugen</button>
+        <div style="margin-top: 8px;">
+          <label data-i18n="textLabel">Schnell-Analyse (Text einfügen)</label>
+          <input type="text" id="textAnalyze" placeholder="..." oninput="analyzeText()">
+        </div>
+        <div class="stat-row">
+          <span data-i18n="statLabel">Zeichen / Wörter</span>
+          <span id="textStats">0 / 0</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="dead-link" data-i18n="copyright">© 2026 CalcLab Utilities. Alle Rechte vorbehalten.</div>
+    <div class="footer-links">
+      <span class="dead-link" data-i18n="imprint">Impressum</span>
+      <span class="dead-link" data-i18n="privacy">Datenschutz</span>
+      <span class="dead-link" data-i18n="terms">Nutzungsbedingungen</span>
+      <span class="more-trigger" onclick="openModal()">More Stuff</span>
+    </div>
+  </footer>
+
+  <div class="modal-overlay" id="secretModal" onclick="closeModal(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>More Stuff</h3>
+        <button class="close-btn" onclick="forceCloseModal()">✕</button>
+      </div>
+      <div class="node-list">
+        <a href="https://fast.iliketrains1903.dpdns.org" class="node-item">
+          <div class="node-info">
+            <strong>⚡ f4st w3b pr0xY</strong>
+            <span data-i18n="node1Sub">Ultraviolet / Scramjet • Games & Streams</span>
+          </div>
+          <span class="node-tag">Node 01</span>
+        </a>
+        <a href="https://login.iliketrains1903.dpdns.org" class="node-item">
+          <div class="node-info">
+            <strong>🍪 c00k1e w3b pr0xY</strong>
+            <span data-i18n="node2Sub">Rammerhead • Persistente Sessions</span>
+          </div>
+          <span class="node-tag">Node 02</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      de: {
+        calcTitle: "Wissenschaftlicher Rechner",
+        calcSub: "Trigonometrie, Potenzen & Ausdrücke",
+        convTitle: "Zahlensystem-Konverter",
+        convSub: "Echtzeit-Umrechnung für Informatik & Netzwerke",
+        decLabel: "Dezimal (Base 10)",
+        binLabel: "Binär (Base 2)",
+        hexLabel: "Hexadezimal (Base 16)",
+        octLabel: "Oktal (Base 8)",
+        utilTitle: "Security & Text Utility",
+        utilSub: "Entropie-Generator & Zeichenzähler",
+        keyLabel: "Zufälliger Schlüssel (16 Zeichen)",
+        genBtn: "Neuen Schlüssel erzeugen",
+        textLabel: "Schnell-Analyse (Text einfügen)",
+        statLabel: "Zeichen / Wörter",
+        copyright: "© 2026 CalcLab Utilities. Alle Rechte vorbehalten.",
+        imprint: "Impressum",
+        privacy: "Datenschutz",
+        terms: "Nutzungsbedingungen",
+        node1Sub: "Ultraviolet / Scramjet • Games & Streams",
+        node2Sub: "Rammerhead • Persistente Sessions",
+        err: "Fehler"
+      },
+      en: {
+        calcTitle: "Scientific Calculator",
+        calcSub: "Trigonometry, powers & expressions",
+        convTitle: "Base Number Converter",
+        convSub: "Real-time conversion for CS & networking",
+        decLabel: "Decimal (Base 10)",
+        binLabel: "Binary (Base 2)",
+        hexLabel: "Hexadecimal (Base 16)",
+        octLabel: "Octal (Base 8)",
+        utilTitle: "Security & Text Utility",
+        utilSub: "Entropy generator & character counter",
+        keyLabel: "Random Key (16 Characters)",
+        genBtn: "Generate New Key",
+        textLabel: "Quick Analysis (Paste text)",
+        statLabel: "Characters / Words",
+        copyright: "© 2026 CalcLab Utilities. All rights reserved.",
+        imprint: "Imprint",
+        privacy: "Privacy Policy",
+        terms: "Terms of Use",
+        node1Sub: "Ultraviolet / Scramjet • Games & Streams",
+        node2Sub: "Rammerhead • Persistent Sessions",
+        err: "Error"
+      }
+    };
+
+    let currentLang = localStorage.getItem("calclab_lang") ||
+      ((navigator.language || navigator.userLanguage || "en").toLowerCase().startsWith("de") ? "de" : "en");
+
+    function applyLang(lang) {
+      currentLang = lang;
+      localStorage.setItem("calclab_lang", lang);
+      document.documentElement.lang = lang;
+      document.getElementById("langBtn").innerText = lang === "de" ? "🌐 DE" : "🌐 EN";
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (i18n[lang][key]) el.innerText = i18n[lang][key];
+      });
+
+      document.getElementById("decInput").placeholder = lang === "de" ? "z.B. 255" : "e.g. 255";
+      document.getElementById("binInput").placeholder = lang === "de" ? "z.B. 11111111" : "e.g. 11111111";
+      document.getElementById("hexInput").placeholder = lang === "de" ? "z.B. FF" : "e.g. FF";
+      document.getElementById("octInput").placeholder = lang === "de" ? "z.B. 377" : "e.g. 377";
+    }
+
+    function toggleLang() {
+      applyLang(currentLang === "de" ? "en" : "de");
+    }
+
+    let currentTheme = localStorage.getItem("calclab_theme") || "dark";
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      localStorage.setItem("calclab_theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("themeBtn").innerText = theme === "dark" ? "🌙 Dark" : "☀️ Light";
+    }
+
+    function toggleTheme() {
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    }
+
+    applyLang(currentLang);
+    applyTheme(currentTheme);
+
+    let expr = "";
+    const display = document.getElementById("calcDisplay");
+
+    function addCalc(val) {
+      if (display.innerText === "0" || display.innerText === i18n[currentLang].err) expr = "";
+      expr += val;
+      display.innerText = expr
+        .replace(/Math.sin\(/g, "sin(")
+        .replace(/Math.cos\(/g, "cos(")
+        .replace(/Math.tan\(/g, "tan(")
+        .replace(/Math.sqrt\(/g, "√(")
+        .replace(/Math.log10\(/g, "log(")
+        .replace(/Math.PI/g, "π")
+        .replace(/Math.E/g, "e");
+    }
+
+    function clearCalc() {
+      expr = "";
+      display.innerText = "0";
+    }
+
+    function evalCalc() {
+      try {
+        const res = Function('"use strict";return (' + expr + ')')();
+        display.innerText = Number.isFinite(res) ? Math.round(res * 1e10) / 1e10 : i18n[currentLang].err;
+        expr = display.innerText === i18n[currentLang].err ? "" : String(display.innerText);
+      } catch {
+        display.innerText = i18n[currentLang].err;
+        expr = "";
+      }
+    }
+
+    function convertBase(source) {
+      const decEl = document.getElementById("decInput");
+      const binEl = document.getElementById("binInput");
+      const hexEl = document.getElementById("hexInput");
+      const octEl = document.getElementById("octInput");
+
+      let val = NaN;
+      if (source === "dec") val = parseInt(decEl.value.trim(), 10);
+      if (source === "bin") val = parseInt(binEl.value.trim(), 2);
+      if (source === "hex") val = parseInt(hexEl.value.trim(), 16);
+      if (source === "oct") val = parseInt(octEl.value.trim(), 8);
+
+      if (isNaN(val)) {
+        if (source !== "dec") decEl.value = "";
+        if (source !== "bin") binEl.value = "";
+        if (source !== "hex") hexEl.value = "";
+        if (source !== "oct") octEl.value = "";
+        return;
+      }
+
+      if (source !== "dec") decEl.value = val.toString(10);
+      if (source !== "bin") binEl.value = val.toString(2);
+      if (source !== "hex") hexEl.value = val.toString(16).toUpperCase();
+      if (source !== "oct") octEl.value = val.toString(8);
+    }
+
+    function genPass() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?";
+      let out = "";
+      const arr = new Uint32Array(16);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < 16; i++) out += chars[arr[i] % chars.length];
+      document.getElementById("passOut").value = out;
+    }
+
+    function analyzeText() {
+      const txt = document.getElementById("textAnalyze").value;
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      document.getElementById("textStats").innerText = `${txt.length} / ${words}`;
+    }
+
+    function openModal() {
+      document.getElementById("secretModal").classList.add("active");
+    }
+
+    function forceCloseModal() {
+      document.getElementById("secretModal").classList.remove("active");
+    }
+
+    function closeModal(e) {
+      if (e.target.id === "secretModal") forceCloseModal();
+    }
+  </script>
+</body>
+</html>
